@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pipe Down Cigar Calculator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Google Font for cursive title and effects -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Dark background */
+            color: #e2e8f0; /* Light text color */
+        }
+        .cursive-title {
+            font-family: 'Dancing Script', cursive;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5); /* Add subtle shadow for depth */
+        }
+        .cursive-effect {
+            font-family: 'Dancing Script', cursive;
+            display: inline-block;
+            margin-left: 0.5rem;
+            vertical-align: middle;
+            color: #fcd34d; /* Tailwind's amber-300 equivalent */
+        }
+        /* Hide number input spin buttons */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        /* Style for the range input thumb */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #3b82f6; /* Tailwind blue-500 */
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.5); /* Ring effect */
+            transition: background 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #3b82f6; /* Tailwind blue-500 */
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.5); /* Ring effect */
+            transition: background 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover,
+        input[type="range"]::-moz-range-thumb:hover {
+            background: #2563eb; /* Tailwind blue-600 */
+        }
+        /* Custom Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: #2d3748; /* bg-gray-700 */
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            color: #e2e8f0;
+        }
+        .modal-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        /* Custom Message Box (Toast) */
+        #custom-message-box {
+            visibility: hidden; /* Hidden by default */
+            opacity: 0;
+        }
+        #custom-message-box.show {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* Analytics Panel CSS */
+        /* Default for mobile (fixed overlay) */
+        #analytics-panel {
+            position: fixed;
+            inset: 0; /* Covers the whole viewport */
+            z-index: 50;
+            width: 100%;
+            transform: translateX(100%); /* Start off-screen to the right */
+            transition: transform 0.3s ease-in-out; /* Smooth slide transition */
+            padding: 0; /* No padding when hidden/closed */
+            background-color: #1a202c; /* Dark background matches body */
+            color: #e2e8f0;
+            border-left: 1px solid #4a5568; /* border-gray-600 */
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.5);
+            display: flex; /* Use flex to align inner content */
+            flex-direction: column;
+        }
+        #analytics-panel.active {
+            transform: translateX(0); /* Slide into view */
+            padding: 1.5rem; /* Apply padding when active on mobile */
+        }
+        #analytics-inner-content {
+            flex-grow: 1; /* Allows content to take up available space */
+            overflow-y: auto; /* Scroll if content overflows */
+        }
+
+        /* Media query for medium screens and up (md) */
+        @media (min-width: 768px) {
+            #analytics-panel {
+                position: relative; /* Takes it out of fixed flow */
+                width: 0; /* Start collapsed */
+                transform: translateX(0); /* Reset transform */
+                transition: width 0.3s ease-in-out, padding 0.3s ease-in-out, opacity 0.3s ease-in-out;
+                opacity: 0; /* Hidden */
+                padding: 0; /* No padding when collapsed on desktop */
+            }
+            #analytics-panel.active {
+                width: 50%; /* md:w-1/2 */
+                padding: 1.5rem; /* Apply padding when active on desktop */
+                opacity: 1; /* Visible */
+            }
+            /* Specific widths for larger breakpoints */
+            @media (min-width: 1024px) { /* lg */
+                #analytics-panel.active {
+                    width: 33.333%; /* lg:w-1/3 */
+                }
+            }
+            @media (min-width: 1280px) { /* xl */
+                #analytics-panel.active {
+                    width: 25%; /* xl:w-1/4 */
+                }
+            }
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-3 md:p-4 lg:p-6 flex flex-col items-center min-h-screen">
+
+    <div class="flex flex-col md:flex-row w-full max-w-4xl bg-gray-800 rounded-2xl shadow-xl border border-gray-700 min-h-[80vh]">
+        <!-- Main Calculator Panel -->
+        <div id="main-calculator-panel" class="p-4 sm:p-5 md:p-6 w-full md:flex-grow transition-all duration-300 overflow-y-auto">
+            <!-- Calculator Title -->
+            <h1 class="cursive-title text-2xl sm:text-3xl md:text-4xl font-bold text-center mb-4 text-amber-300">
+                Pipe Down Cigar Calculator
+            </h1>
+
+            <!-- Customer Name Section -->
+            <div class="mb-4 pt-2 border-t border-gray-700">
+                <label for="customer-name-input" class="block text-lg sm:text-xl font-bold text-white mb-2 text-center">Customer Name</label>
+                <input type="text" id="customer-name-input" placeholder="Enter Customer Name"
+                    class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-gray-200 border-gray-700 rounded-md">
+            </div>
+
+            <!-- Cigar Brands Section -->
+            <div id="cigar-brands-container" class="space-y-2">
+                <!-- Each cigar brand will be dynamically added here by JavaScript -->
+            </div>
+
+            <!-- Totals Section -->
+            <div class="mt-4 pt-4 border-t border-gray-700">
+                <h2 class="text-lg sm:text-xl font-bold text-white mb-2 text-center">
+                    Total Revenue: $<span id="grand-total-revenue" class="text-blue-400">0.00</span>
+                </h2>
+                <h2 class="text-lg sm:text-xl font-bold text-white mb-2 text-center">
+                    Total Commission: $<span id="grand-total-commission" class="text-green-400">0.00</span>
+                </h2>
+
+                <!-- Discount Slider Section -->
+                <div class="mt-4 mb-4 pt-4 border-t border-gray-700">
+                    <label for="discount-slider" class="block text-lg sm:text-xl font-bold text-white mb-2 text-center">
+                        Discount: <span id="discount-percentage" class="text-blue-400">0%</span>
+                    </label>
+                    <input type="range" id="discount-slider" min="0" max="50" value="0" step="1"
+                        class="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="flex flex-col items-center gap-2"> <!-- Main container for button groups -->
+                    <div class="flex flex-col sm:flex-row justify-center gap-2 w-full"> <!-- Top row for 3 buttons -->
+                        <button id="calculate-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg transform transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-500 focus:ring-opacity-50 text-sm">
+                            Calculate All
+                        </button>
+                        <button id="clear-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg transform transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-red-500 focus:ring-opacity-50 text-sm">
+                            Clear All
+                        </button>
+                        <button id="finalize-btn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg transform transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-green-500 focus:ring-opacity-50 text-sm">
+                            Finalize
+                        </button>
+                    </div>
+                    <div class="flex justify-center gap-2 w-full"> <!-- Bottom row for stock and delete history buttons -->
+                        <button id="calculate-stock-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg transform transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-purple-500 focus:ring-opacity-50 text-sm">
+                            Calculate All Stock
+                        </button>
+                        <button id="delete-history-btn" class="bg-red-800 hover:bg-red-900 text-white font-bold py-2 px-4 rounded-lg shadow-lg transform transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-red-700 focus:ring-opacity-50 text-sm">
+                            Delete History
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes Section -->
+            <div class="mt-4 pt-4 border-t border-gray-700">
+                <label for="notes-input" class="block text-lg sm:text-xl font-bold text-center">Notes</label>
+                <p class="text-sm text-yellow-300 text-center mb-2">Remember to add notes *before* finalizing sales!</p>
+                <textarea id="notes-input" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline bg-gray-200 border-gray-700 rounded-md resize-y" rows="3" placeholder="gave sample, discount, authorized by, manager on duty, etc."></textarea>
+            </div>
+
+            <!-- Calculation Summary Section -->
+            <div class="mt-4 pt-4 border-t border-gray-700">
+                <h2 class="text-lg sm:text-xl font-bold text-white mb-2 text-center">Calculation Summary</h2>
+                <div id="calculation-summary" class="text-gray-300 space-y-0.5 text-xs sm:text-sm">
+                    <!-- Summary details will be displayed here -->
+                    <p id="summary-placeholder" class="text-center italic text-gray-400">Enter values, click 'Calculate All', 'Calculate All Stock', or 'Finalize' to see a summary.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Panel -->
+        <div id="analytics-panel">
+            <div id="analytics-inner-content" class="h-full overflow-y-auto p-6 hidden">
+                <!-- Close button for mobile (hidden on md and larger) -->
+                <button id="close-analytics-btn" class="absolute top-4 right-4 text-gray-400 hover:text-white text-2xl font-bold md:hidden">&times;</button>
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-4 text-center">Sales Analytics</h2>
+                <div class="space-y-4">
+                    <div class="p-4 bg-gray-700 rounded-lg">
+                        <p class="font-bold text-gray-300">Total Cigars Sold (All Time):</p>
+                        <p id="analytics-total-cigars" class="text-lg text-blue-400 font-semibold">0</p>
+                    </div>
+                    <div class="p-4 bg-gray-700 rounded-lg">
+                        <p class="font-bold text-gray-300">Average Sale Value:</p>
+                        <p id="analytics-avg-sale-value" class="text-lg text-green-400 font-semibold">$0.00</p>
+                    </div>
+                    <div class="p-4 bg-gray-700 rounded-lg">
+                        <p class="font-bold text-gray-300">Most Popular Cigar:</p>
+                        <p id="analytics-most-popular" class="text-lg text-amber-300 font-semibold">N/A</p>
+                    </div>
+                    <div class="p-4 bg-gray-700 rounded-lg text-sm text-gray-400">
+                        <p>Analytics based on finalized sales history.</p>
+                        <p>Calculations updated automatically.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (outside the main layout div) -->
+    <div id="confirmation-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3 id="modal-title" class="text-xl font-bold mb-4">Confirm Action</h3>
+            <p id="modal-message" class="text-base"></p>
+            <div class="modal-buttons">
+                <button id="modal-confirm-btn" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg transform transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-green-500 focus:ring-opacity-50 text-sm">
+                    Confirm
+                </button>
+                <button id="modal-cancel-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-lg transform transition-transform duration-200 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-red-500 focus:ring-opacity-50 text-sm">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Message Box (Toast) -->
+    <div id="custom-message-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-gray-900 text-white py-2 px-4 rounded-lg shadow-lg z-50 opacity-0 transition-opacity duration-300" style="min-width: 200px;">
+        <span id="custom-message-text"></span>
+    </div>
+
+    <!-- Toggle Button for Analytics Panel (outside the main layout div) -->
+    <button id="toggle-analytics-btn" class="fixed bottom-6 right-6 z-50 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-full shadow-lg transform transition-transform duration-200 hover:scale-105">
+        Show Analytics
+    </button>
+
+    <script>
+        // Define the cigar data including price per cigar, box prices, commission rate, and effect
+        const cigarData = {
+            "Montecristo": { pricePerCigar: 350, box12Price: 4200, box18Price: 6300, commissionRate: 0.25, effect: "12%-25% Stress" },
+            "Cohiba": { pricePerCigar: 450, box12Price: 5400, box18Price: 8100, commissionRate: 0.25, effect: "15% Stress, 25%-35% Armor" },
+            "Romeo y Julieta": { pricePerCigar: 550, box12Price: 6600, box18Price: 9900, commissionRate: 0.25, effect: "22%-45% Stress" },
+            "Paratags": { pricePerCigar: 650, box12Price: 7800, box18Price: 11700, commissionRate: 0.25, effect: "30%-54% Stress" },
+            "Hoyo De Monterrey": { pricePerCigar: 750, box12Price: 9000, box18Price: 13500, commissionRate: 0.375, effect: "Health 30%, Armor 20%" }, // Special commission rate
+            "Arturo Fuente": { pricePerCigar: 850, box12Price: 10200, box18Price: 15300, commissionRate: 0.25, effect: "Armor over time 35% for Regen or Stacking" },
+            "Oliva Serie V": { pricePerCigar: 1000, box12Price: 12000, box18Price: 18000, commissionRate: 0.25, effect: "Armor 70%" }
+        };
+
+        // Key for localStorage
+        const LOCAL_STORAGE_KEY = 'cigarCalculatorSalesData';
+
+        // Global array to store finalized sale objects (each object represents one complete transaction)
+        let soldSales = []; 
+
+        // Get references to HTML elements
+        const cigarBrandsContainer = document.getElementById('cigar-brands-container');
+        const calculateBtn = document.getElementById('calculate-btn');
+        const calculateStockBtn = document.getElementById('calculate-stock-btn');
+        const finalizeBtn = document.getElementById('finalize-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const deleteHistoryBtn = document.getElementById('delete-history-btn');
+        const grandTotalCommissionSpan = document.getElementById('grand-total-commission');
+        const grandTotalRevenueSpan = document.getElementById('grand-total-revenue');
+        const calculationSummaryDiv = document.getElementById('calculation-summary');
+        const summaryPlaceholder = document.getElementById('summary-placeholder');
+        const notesInput = document.getElementById('notes-input');
+        const discountSlider = document.getElementById('discount-slider');
+        const discountPercentageSpan = document.getElementById('discount-percentage');
+        const customerNameInput = document.getElementById('customer-name-input');
+
+        // Modal elements
+        const confirmationModal = document.getElementById('confirmation-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalConfirmBtn = document.getElementById('modal-confirm-btn');
+        const modalCancelBtn = document.getElementById('modal-cancel-btn');
+
+        // Custom Message Box elements
+        const customMessageBox = document.getElementById('custom-message-box');
+        const customMessageText = document.getElementById('custom-message-text');
+        let messageBoxTimeout;
+
+        // Analytics Panel elements
+        const analyticsPanel = document.getElementById('analytics-panel');
+        const analyticsInnerContent = document.getElementById('analytics-inner-content');
+        const toggleAnalyticsBtn = document.getElementById('toggle-analytics-btn');
+        const closeAnalyticsBtn = document.getElementById('close-analytics-btn');
+
+        /**
+         * Shows a custom message box (toast notification).
+         * @param {string} message The message to display.
+         */
+        function showCustomMessage(message) {
+            customMessageText.textContent = message;
+            customMessageBox.classList.add('show');
+            customMessageBox.style.opacity = '1';
+            customMessageBox.style.visibility = 'visible';
+
+            // Clear any existing timeout to reset the timer
+            if (messageBoxTimeout) {
+                clearTimeout(messageBoxTimeout);
+            }
+
+            // Hide message box after 3 seconds
+            messageBoxTimeout = setTimeout(() => {
+                customMessageBox.style.opacity = '0';
+                customMessageBox.addEventListener('transitionend', () => {
+                    customMessageBox.classList.remove('show');
+                    customMessageBox.style.visibility = 'hidden';
+                }, { once: true }); // Ensure the event listener is removed after one use
+            }, 3000);
+        }
+
+        /**
+         * Copies the text content of a specific sale item to the clipboard.
+         * @param {string} elementId The ID of the div containing the sale content to copy.
+         */
+        function copySaleContent(elementId) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                // Create a temporary element to hold the text content, excluding the button
+                const tempDiv = document.createElement('div');
+                // Clone all children except the button to get clean text
+                Array.from(element.children).forEach(child => {
+                    // Exclude the copy button itself when cloning
+                    if (!child.classList.contains('absolute') || !child.classList.contains('group-hover:opacity-100') || !child.onclick) {
+                        tempDiv.appendChild(child.cloneNode(true));
+                    }
+                });
+
+                let textToCopy = tempDiv.innerText;
+
+                // Create a temporary textarea element to hold the text
+                const tempTextArea = document.createElement('textarea');
+                tempTextArea.value = textToCopy;
+                tempTextArea.style.position = 'fixed'; // Prevent scrolling to bottom of page
+                tempTextArea.style.left = '-9999px'; // Move out of view
+                document.body.appendChild(tempTextArea);
+
+                // Select the text and copy it
+                tempTextArea.select();
+                try {
+                    document.execCommand('copy');
+                    showCustomMessage('Sale details copied to clipboard!');
+                } catch (err) {
+                    console.error('Failed to copy text: ', err);
+                    showCustomMessage('Failed to copy sale details.');
+                } finally {
+                    // Clean up the temporary textarea
+                    document.body.removeChild(tempTextArea);
+                    tempDiv.remove(); // Remove the temporary div
+                }
+            }
+        }
+
+
+        /**
+         * Saves the current soldSales array to localStorage.
+         */
+        function saveDataToLocalStorage() {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(soldSales));
+            }
+            catch (e) {
+                console.error("Error saving to localStorage:", e);
+                showCustomMessage("Error: Could not save data locally.");
+            }
+        }
+
+        /**
+         * Loads soldSales data from localStorage.
+         */
+        function loadDataFromLocalStorage() {
+            try {
+                const storedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (storedData) {
+                    soldSales = JSON.parse(storedData);
+                }
+            }
+            catch (e) {
+                console.error("Error loading from localStorage:", e);
+                showCustomMessage("Error: Could not load saved data.");
+                // Clear corrupted data if parsing fails
+                localStorage.removeItem(LOCAL_STORAGE_KEY);
+                soldSales = [];
+            }
+        }
+
+        /**
+         * Shows the custom confirmation modal.
+         * @param {string} title The title of the modal.
+         * @param {string} message The message to display.
+         * @param {function} onConfirm Callback function to execute if confirmed.
+         */
+        function showConfirmation(title, message, onConfirm) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            confirmationModal.classList.remove('hidden');
+
+            // Clear previous event listeners to prevent multiple calls
+            modalConfirmBtn.onclick = null;
+            modalCancelBtn.onclick = null;
+
+            modalConfirmBtn.onclick = () => {
+                hideConfirmation();
+                onConfirm();
+            };
+            modalCancelBtn.onclick = hideConfirmation;
+        }
+
+        /**
+         * Hides the custom confirmation modal.
+         */
+        function hideConfirmation() {
+            confirmationModal.classList.add('hidden');
+        }
+
+        /**
+         * Toggles the visibility of a cigar section's details.
+         * @param {string} brandId The ID of the cigar brand (e.g., 'montecristo').
+         */
+        function toggleCigarSection(brandId) {
+            const content = document.getElementById(`${brandId}-content`);
+            const icon = document.getElementById(`${brandId}-toggle-icon`);
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                icon.innerHTML = '&#9650;'; // Up arrow
+            } else {
+                content.classList.add('hidden');
+                icon.innerHTML = '&#9660;'; // Down arrow
+            }
+        }
+
+        /**
+         * Dynamically creates the HTML for each cigar brand's input fields and display.
+         * The "Stock" input is now positioned next to the cigar name.
+         */
+        function createCigarBrandElements() {
+            for (const brand in cigarData) {
+                const brandId = brand.toLowerCase().replace(/\s/g, '-');
+                const { pricePerCigar, box12Price, box18Price, effect } = cigarData[brand];
+
+                const cigarDiv = document.createElement('div');
+                cigarDiv.className = 'mb-2 p-2 bg-gray-700 rounded-lg shadow-md border border-gray-600';
+                cigarDiv.innerHTML = `
+                    <div class="flex items-center mb-1 cursor-pointer" id="${brandId}-header">
+                        <!-- Available Stock Input -->
+                        <div class="mr-2 flex flex-col items-center">
+                            <label for="${brandId}-stock" class="block text-gray-300 text-xs font-bold mb-0">Stock</label>
+                            <input type="number" id="${brandId}-stock" value="0" min="0" class="shadow appearance-none border rounded py-1 px-1.5 text-purple-700 font-bold leading-tight focus:outline-none focus:shadow-outline bg-white border-gray-700 rounded-md text-sm" style="width: 4ch;">
+                        </div>
+                        <h3 class="text-base sm:text-lg font-semibold text-white flex-grow">${brand}
+                            <span class="cursive-effect text-base sm:text-lg">(${effect})</span>
+                        </h3>
+                        <!-- Base Prices (Always Visible) -->
+                        <div class="text-xs sm:text-sm text-gray-400 ml-auto flex flex-col items-end">
+                            <span>Ind: <span class="text-blue-300">$${pricePerCigar}</span></span>
+                            <span>B12: <span class="text-blue-300">$${box12Price}</span></span>
+                            <span>B18: <span class="text-blue-300">$${box18Price}</span></span>
+                        </div>
+                        <!-- Collapse/Expand Icon -->
+                        <span id="${brandId}-toggle-icon" class="text-gray-400 transform transition-transform duration-200 ml-2">
+                            &#9660; <!-- Down arrow initially -->
+                        </span>
+                    </div>
+                    <!-- Collapsible Content -->
+                    <div id="${brandId}-content" class="hidden">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-1.5 mt-2">
+                            <div>
+                                <label for="${brandId}-individual" class="block text-gray-300 text-xs font-bold mb-0">Individual Cigars</label>
+                                <input type="number" id="${brandId}-individual" value="0" min="0" class="shadow appearance-none border rounded w-full py-1 px-1.5 text-red-400 leading-tight focus:outline-none focus:shadow-outline bg-gray-900 border-gray-700 rounded-md text-sm">
+                            </div>
+                            <div>
+                                <label for="${brandId}-box12" class="block text-gray-300 text-xs font-bold mb-0">Boxes of 12</label>
+                                <input type="number" id="${brandId}-box12" value="0" min="0" class="shadow appearance-none border rounded w-full py-1 px-1.5 text-red-400 leading-tight focus:outline-none focus:shadow-outline bg-gray-900 border-gray-700 rounded-md text-sm">
+                            </div>
+                            <div>
+                                <label for="${brandId}-box18" class="block text-gray-300 text-xs font-bold mb-0">Boxes of 18</label>
+                                <input type="number" id="${brandId}-box18" value="0" min="0" class="shadow appearance-none border rounded w-full py-1 px-1.5 text-red-400 leading-tight focus:outline-none focus:shadow-outline bg-gray-900 border-gray-700 rounded-md text-sm">
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:justify-between mt-1 text-xs sm:text-sm">
+                            <p class="text-gray-300 mb-0 sm:mb-0 sm:mr-2">Price Total: $<span id="${brandId}-price-total" class="font-medium text-blue-200">0.00</span></p>
+                            <p class="text-300">Commission: $<span id="${brandId}-commission" class="font-medium text-amber-200">0.00</span></p>
+                        </div>
+                    </div>
+                `;
+                cigarBrandsContainer.appendChild(cigarDiv);
+
+                // Add event listener for toggling the content
+                document.getElementById(`${brandId}-header`).addEventListener('click', () => toggleCigarSection(brandId));
+            }
+        }
+
+        /**
+         * Handles the "Finalize" action, displaying a confirmation modal if items are present.
+         * Includes a warning if no notes or customer name are added.
+         */
+        function handleFinalize() {
+            let hasItemsToFinalize = false;
+            let totalPendingRevenue = 0;
+            for (const brand in cigarData) {
+                const brandId = brand.toLowerCase().replace(/\s/g, '-');
+                const individualCigars = parseFloat(document.getElementById(`${brandId}-individual`).value) || 0;
+                const boxesOf12 = parseFloat(document.getElementById(`${brandId}-box12`).value) || 0;
+                const boxesOf18 = parseFloat(document.getElementById(`${brandId}-box18`).value) || 0;
+                
+                if (individualCigars > 0 || boxesOf12 > 0 || boxesOf18 > 0) {
+                    hasItemsToFinalize = true;
+                    totalPendingRevenue += (individualCigars * cigarData[brand].pricePerCigar) +
+                                           (boxesOf12 * cigarData[brand].box12Price) +
+                                           (boxesOf18 * cigarData[brand].box18Price);
+                }
+            }
+
+            if (!hasItemsToFinalize) {
+                showCustomMessage("No items entered to finalize.");
+                return;
+            }
+            if (totalPendingRevenue === 0) { // Edge case: if somehow quantities are entered but prices are zero
+                showCustomMessage("No revenue generated from current inputs to finalize.");
+                return;
+            }
+
+            const notes = notesInput.value.trim();
+            const customerName = customerNameInput.value.trim();
+            let message = "Are you sure you want to finalize all pending sales?";
+
+            if (notes.length === 0 && customerName.length === 0) {
+                message = "No notes or customer name have been added. Do you wish to proceed with finalizing sales?";
+            } else if (notes.length === 0) {
+                message = "No notes have been added. Do you wish to proceed with finalizing sales?";
+            } else if (customerName.length === 0) {
+                message = "No customer name has been added. Do you wish to proceed with finalizing sales?";
+            }
+
+            showConfirmation("Confirm Finalize Sales", message, markCurrentInputsAsOneSale);
+        }
+
+        /**
+         * Marks all current input quantities across all cigar brands as one consolidated sale.
+         * Adds this single sale object to soldSales (applying current discount), clears inputs, and updates displays.
+         */
+        function markCurrentInputsAsOneSale() {
+            const currentDiscountPercentage = parseFloat(discountSlider.value) / 100;
+            const discountMultiplier = 1 - currentDiscountPercentage;
+            const currentCustomerName = customerNameInput.value.trim();
+            const currentNotes = notesInput.value.trim();
+            const saleDate = new Date().toLocaleString();
+
+            let originalTotalSaleRevenue = 0; // New: stores revenue before discount
+            let totalSaleRevenue = 0; // Stores revenue after discount
+            let totalSaleCommission = 0;
+            const soldCigarsForThisSale = [];
+
+            for (const brand in cigarData) {
+                const brandId = brand.toLowerCase().replace(/\s/g, '-');
+                const individualCigars = parseFloat(document.getElementById(`${brandId}-individual`).value) || 0;
+                const boxesOf12 = parseFloat(document.getElementById(`${brandId}-box12`).value) || 0;
+                const boxesOf18 = parseFloat(document.getElementById(`${brandId}-box18`).value) || 0;
+
+                if (individualCigars > 0 || boxesOf12 > 0 || boxesOf18 > 0) {
+                    const { pricePerCigar, box12Price, box18Price, commissionRate } = cigarData[brand];
+
+                    const brandOriginalRevenue = (individualCigars * pricePerCigar) +
+                                                 (boxesOf12 * box12Price) +
+                                                 (boxesOf18 * box18Price);
+                    const brandRevenueAfterDiscount = brandOriginalRevenue * discountMultiplier;
+                    const brandCommissionAfterDiscount = brandRevenueAfterDiscount * commissionRate;
+
+                    soldCigarsForThisSale.push({
+                        brand: brand,
+                        individualCigars: individualCigars,
+                        boxesOf12: boxesOf12,
+                        boxesOf18: boxesOf18,
+                        originalBrandRevenue: brandOriginalRevenue,
+                        revenueAfterDiscount: brandRevenueAfterDiscount,
+                        commissionContributed: brandCommissionAfterDiscount
+                    });
+
+                    originalTotalSaleRevenue += brandOriginalRevenue; // Accumulate original revenue
+                    totalSaleRevenue += brandRevenueAfterDiscount; // Accumulate discounted revenue
+                    totalSaleCommission += brandCommissionAfterDiscount;
+
+                    // Clear inputs for the just-sold brand
+                    document.getElementById(`${brandId}-individual`).value = 0;
+                    document.getElementById(`${brandId}-box12`).value = 0;
+                    document.getElementById(`${brandId}-box18`).value = 0;
+
+                    // Reset its immediate display
+                    document.getElementById(`${brandId}-price-total`).textContent = '0.00';
+                    document.getElementById(`${brandId}-commission`).textContent = '0.00';
+                }
+            }
+
+            if (soldCigarsForThisSale.length > 0) { // Only add if there were actual cigars sold
+                soldSales.push({
+                    saleId: Date.now(), // Unique ID for the sale
+                    customerName: currentCustomerName,
+                    notes: currentNotes,
+                    saleDate: saleDate,
+                    originalTotalSaleRevenue: originalTotalSaleRevenue, // Store original total
+                    totalSaleRevenue: totalSaleRevenue, // Store discounted total
+                    totalSaleCommission: totalSaleCommission,
+                    discountApplied: currentDiscountPercentage * 100,
+                    soldCigars: soldCigarsForThisSale // Array of cigars sold in this transaction
+                });
+                saveDataToLocalStorage(); // Save data after finalizing sales
+            }
+
+
+            // After finalizing, reset discount slider to 0% and clear customer name/notes as the pending items are cleared.
+            discountSlider.value = 0;
+            discountPercentageSpan.textContent = '0%';
+            customerNameInput.value = ''; // Clear customer name after finalizing
+            notesInput.value = ''; // Clear notes after finalizing
+
+            updateDisplayAndSummary(); // Update all totals and summary after processing all brands
+        }
+
+        /**
+         * Handles the "Clear All" action, displaying a confirmation modal.
+         */
+        function handleClearAll() {
+            let hasAnyInput = false;
+            for (const brand in cigarData) {
+                const brandId = brand.toLowerCase().replace(/\s/g, '-');
+                const stock = parseFloat(document.getElementById(`${brandId}-stock`).value) || 0;
+                const individual = parseFloat(document.getElementById(`${brandId}-individual`).value) || 0;
+                const box12 = parseFloat(document.getElementById(`${brandId}-box12`).value) || 0;
+                const box18 = parseFloat(document.getElementById(`${brandId}-box18`).value) || 0;
+                if (stock > 0 || individual > 0 || box12 > 0 || box18 > 0) {
+                    hasAnyInput = true;
+                    break;
+                }
+            }
+
+            if (notesInput.value.trim().length > 0) { // Check notes
+                hasAnyInput = true;
+            }
+            if (customerNameInput.value.trim().length > 0) { // Check customer name
+                hasAnyInput = true;
+            }
+
+
+            if (!hasAnyInput) {
+                showCustomMessage("Nothing to clear.");
+                return;
+            }
+
+            showConfirmation("Confirm Clear All", "Are you sure you want to clear all current inputs and notes? DO NOT FORGET TO POST ALL SALES ON DISCORD!", clearCurrentInputs);
+        }
+
+        /**
+         * Clears all input fields, notes, and customer name for the current session.
+         * This does NOT clear the sales history stored in `soldSales` or `localStorage`.
+         */
+        function clearCurrentInputs() {
+            for (const brand in cigarData) {
+                const brandId = brand.toLowerCase().replace(/\s/g, '-');
+                document.getElementById(`${brandId}-stock`).value = 0; // Clear stock input
+                document.getElementById(`${brandId}-individual`).value = 0;
+                document.getElementById(`${brandId}-box12`).value = 0;
+                document.getElementById(`${brandId}-box18`).value = 0;
+                document.getElementById(`${brandId}-price-total`).textContent = '0.00';
+                document.getElementById(`${brandId}-commission`).textContent = '0.00';
+            }
+
+            notesInput.value = '';
+            customerNameInput.value = ''; // Clear customer name
+            discountSlider.value = 0; // Reset discount slider
+            discountPercentageSpan.textContent = '0%'; // Reset discount display
+
+            // Update grand totals based on existing soldSales (which are not cleared here)
+            updateDisplayAndSummary();
+        }
+
+        /**
+         * Handles the "Delete History" action, displaying a confirmation modal.
+         */
+        function handleDeleteHistory() {
+            if (soldSales.length === 0) {
+                showCustomMessage("There is no sales history to delete.");
+                return;
+            }
+            showConfirmation(
+                "Confirm Delete History",
+                "Are you sure you want to permanently delete ALL saved sales history? This action cannot be undone.",
+                deleteAllHistoryConfirmed
+            );
+        }
+
+        /**
+         * Deletes all sales history from `soldSales` and `localStorage` after confirmation.
+         */
+        function deleteAllHistoryConfirmed() {
+            soldSales = []; // Clear the in-memory array
+            localStorage.removeItem(LOCAL_STORAGE_KEY); // Clear from localStorage
+
+            // Reset UI displays
+            grandTotalCommissionSpan.textContent = '0.00';
+            grandTotalRevenueSpan.textContent = '0.00';
+            calculationSummaryDiv.innerHTML = '';
+            summaryPlaceholder.style.display = 'block';
+
+            // Also ensure current inputs are cleared to avoid confusion after history clear
+            clearCurrentInputs();
+            showCustomMessage("Sales history deleted!");
+            calculateAnalytics(); // Update analytics after deletion
+        }
+
+
+        /**
+         * Calculates and displays a summary of available stock for all cigar brands with conditional coloring.
+         * Notes and customer name are also included if present.
+         */
+        function calculateAllStock() {
+            let stockSummaryContent = '';
+            let hasStockInput = false;
+
+            calculationSummaryDiv.innerHTML = ''; // Clear previous summary
+            summaryPlaceholder.style.display = 'none'; // Hide sales placeholder
+
+            stockSummaryContent += `<p class="font-bold text-gray-200 mt-2 mb-1">Available Stock Summary:</p>`;
+
+            for (const brand in cigarData) {
+                const brandId = brand.toLowerCase().replace(/\s/g, '-');
+                const availableStock = parseFloat(document.getElementById(`${brandId}-stock`).value) || 0;
+
+                if (availableStock > 0) {
+                    hasStockInput = true;
+                    let stockColorClass = 'text-yellow-400';
+                    if (availableStock <= 18) {
+                        stockColorClass = 'text-red-400';
+                    } else if (availableStock >= 54) {
+                        stockColorClass = 'text-green-400';
+                    }
+
+                    stockSummaryContent += `<p class="font-semibold text-white mb-0.5">${brand}: <span class="${stockColorClass}">${availableStock} cigars available</span></p>`;
+                }
+            }
+
+            const notes = notesInput.value.trim();
+            const customerName = customerNameInput.value.trim();
+
+            if (notes.length > 0 || customerName.length > 0) {
+                hasStockInput = true; // If notes or customer name exist, assume there's 'summary' content
+                if (stockSummaryContent === `<p class="font-bold text-gray-200 mt-2 mb-1">Available Stock Summary:</p>`) {
+                     // If only the heading exists, add a spacer or adjust margin-top
+                    stockSummaryContent += `<p class="font-bold text-gray-200 mt-2 mb-1">Notes:</p>`;
+                } else {
+                    stockSummaryContent += `<p class="font-bold text-gray-200 mt-2 mb-1">Additional Info:</p>`;
+                }
+
+                if (customerName.length > 0) {
+                    stockSummaryContent += `<p class="ml-4 text-gray-300">Customer: <span class="font-semibold text-blue-300">${customerName}</span></p>`;
+                }
+                if (notes.length > 0) {
+                    stockSummaryContent += `<p class="ml-4 text-gray-300 italic">${notes}</p>`;
+                }
+            }
+
+            if (hasStockInput) {
+                calculationSummaryDiv.innerHTML = stockSummaryContent;
+            } else {
+                calculationSummaryDiv.innerHTML = '';
+                summaryPlaceholder.style.display = 'block';
+            }
+        }
+
+        /**
+         * Recalculates all totals (grand revenue, grand commission) and updates the summary display.
+         * This function is primarily for sales/commission summary, applying current discount to pending items.
+         */
+        function updateDisplayAndSummary() {
+            let grandTotalCommission = 0;
+            let grandTotalRevenue = 0; // This will now reflect the *discounted* grand total
+            let summaryContent = '';
+            let hasSummaryContent = false;
+            const currentDiscountPercentage = parseFloat(discountSlider.value) / 100;
+            const discountMultiplier = 1 - currentDiscountPercentage;
+            const currentCustomerName = customerNameInput.value.trim();
+
+            // Update discount percentage display
+            discountPercentageSpan.textContent = `${currentDiscountPercentage * 100}%`;
+
+            calculationSummaryDiv.innerHTML = ''; // Clear previous summary
+            summaryPlaceholder.style.display = 'none'; // Hide placeholder
+
+            // --- Display Finalized (Sold) Sales in Summary ---
+            if (soldSales.length > 0) {
+                hasSummaryContent = true;
+                summaryContent += `<p class="font-bold text-gray-200 mt-2 mb-1">Finalized Sales:</p>`;
+                soldSales.forEach((sale, index) => { // Iterate through full sale objects
+                    // Add a spacer before each sale except the first one
+                    if (index > 0) {
+                        summaryContent += `<hr class="border-gray-600 my-4">`; // Increased margin for better separation
+                    }
+
+                    grandTotalRevenue += sale.totalSaleRevenue; // Use discounted revenue for grand total
+                    grandTotalCommission += sale.totalSaleCommission;
+
+                    // Calculate customer savings for this specific finalized sale
+                    const customerSavings = sale.originalTotalSaleRevenue - sale.totalSaleRevenue;
+
+                    // Wrap each complete sale item's content in a div for easy copying
+                    summaryContent += `<div id="sale-item-${sale.saleId}" class="relative group p-2 rounded-md bg-gray-700/20 mb-1">`;
+                    
+                    summaryContent += `<p class="font-semibold text-white mb-0.5">Sale on ${sale.saleDate}:</p>`;
+                    if (sale.customerName && sale.customerName.length > 0) {
+                        summaryContent += `<p class="ml-4 text-gray-300">Customer: <span class="font-semibold text-blue-300">${sale.customerName}</span></p>`;
+                    } else {
+                        summaryContent += `<p class="ml-4 text-gray-300 italic">No customer name provided.</p>`;
+                    }
+                    if (sale.notes && sale.notes.length > 0) {
+                         summaryContent += `<p class="ml-4 text-gray-300 italic">Notes: ${sale.notes}</p>`;
+                    }
+
+                    // Display details for each cigar within this sale
+                    sale.soldCigars.forEach(cigar => {
+                        summaryContent += `<p class="ml-6 text-gray-400">-> ${cigar.brand}:</p>`;
+                        if (cigar.individualCigars > 0) {
+                            summaryContent += `<p class="ml-8 text-gray-300">- ${cigar.individualCigars} individual cigar(s): $<span class="text-blue-200">${(cigar.individualCigars * cigarData[cigar.brand].pricePerCigar).toFixed(2)}</span></p>`;
+                        }
+                        if (cigar.boxesOf12 > 0) {
+                            summaryContent += `<p class="ml-8 text-gray-300">- ${cigar.boxesOf12} box(es) of 12: $<span class="text-blue-200">${(cigar.boxesOf12 * cigarData[cigar.brand].box12Price).toFixed(2)}</span></p>`;
+                        }
+                        if (cigar.boxesOf18 > 0) {
+                            summaryContent += `<p class="ml-8 text-gray-300">- ${cigar.boxesOf18} box(es) of 18: $<span class="text-blue-200">${(cigar.boxesOf18 * cigarData[cigar.brand].box18Price).toFixed(2)}</span></p>`;
+                        }
+                        summaryContent += `<p class="ml-4 font-bold text-gray-300">Subtotal for ${cigar.brand}: $<span class="text-blue-200">${cigar.revenueAfterDiscount.toFixed(2)}</span></p>`;
+                    });
+
+                    // Display original, discounted total, and customer savings for the sale
+                    summaryContent += `<p class="ml-2 font-bold text-gray-300">Sale Total (Original): $<span class="text-orange-300">${sale.originalTotalSaleRevenue.toFixed(2)}</span></p>`;
+                    summaryContent += `<p class="ml-2 font-bold text-gray-300">Sale Total (After ${sale.discountApplied}% Discount): $<span class="text-blue-200">${sale.totalSaleRevenue.toFixed(2)}</span></p>`;
+                    summaryContent += `<p class="ml-2 font-bold text-green-300">Customer Savings: $<span class="font-medium">${customerSavings.toFixed(2)}</span></p>`; // Display savings
+                    summaryContent += `<p class="ml-2 font-bold text-gray-300">Total Sale Commission: $<span class="text-amber-200">${sale.totalSaleCommission.toFixed(2)}</span></p>`;
+
+                    // Add the copy button for this specific sale. Positioned absolutely within its parent div.
+                    summaryContent += `<button onclick="copySaleContent('sale-item-${sale.saleId}')" class="absolute top-2 right-2 bg-blue-500 hover:bg-blue-600 text-white text-xs font-bold py-1 px-2 rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200">Copy Sale</button>`;
+
+                    summaryContent += `</div>`; // Close the individual sale div
+                });
+            }
+
+            // --- Display Pending/Current Inputs in Summary ---
+            let pendingItemsContent = '';
+            let currentPendingOriginalRevenue = 0; // New: Original total for pending items
+            let currentPendingDiscountedRevenue = 0; // New: Discounted total for pending items
+            let hasPendingInput = false;
+
+            for (const brand in cigarData) {
+                const brandId = brand.toLowerCase().replace(/\s/g, '-');
+                const individualCigars = parseFloat(document.getElementById(`${brandId}-individual`).value) || 0;
+                const boxesOf12 = parseFloat(document.getElementById(`${brandId}-box12`).value) || 0;
+                const boxesOf18 = parseFloat(document.getElementById(`${brandId}-box18`).value) || 0;
+
+                const { pricePerCigar, box12Price, box18Price, commissionRate } = cigarData[brand];
+
+                const originalBrandRevenue = (individualCigars * pricePerCigar) +
+                                             (boxesOf12 * box12Price) +
+                                             (boxesOf18 * box18Price);
+
+                // Apply discount to pending revenue and commission
+                const brandRevenueAfterDiscount = originalBrandRevenue * discountMultiplier;
+                const brandCommission = originalBrandRevenue * commissionRate; // Commission still on original for pending display
+
+
+                // Update individual brand's price and commission display (for active inputs)
+                document.getElementById(`${brandId}-price-total`).textContent = brandRevenueAfterDiscount.toFixed(2);
+                document.getElementById(`${brandId}-commission`).textContent = brandCommission.toFixed(2);
+
+                // Add pending items to grand totals (already discounted)
+                grandTotalRevenue += brandRevenueAfterDiscount;
+                grandTotalCommission += brandCommission;
+
+                if (originalBrandRevenue > 0) { // Check if there are any quantities for this brand
+                    hasSummaryContent = true;
+                    hasPendingInput = true;
+                    if (pendingItemsContent === '') {
+                        // Only add pending heading if there are pending items AND if there are already finalized sales, add a separator
+                        if (soldSales.length > 0) {
+                            pendingItemsContent += `<hr class="border-gray-600 my-4">`;
+                        }
+                        pendingItemsContent += `<p class="font-bold text-gray-200 mt-2 mb-1">Pending Calculations:</p>`;
+                    }
+                    pendingItemsContent += `<p class="font-semibold text-white mb-0.5">${brand}:</p>`;
+                    if (individualCigars > 0) {
+                        pendingItemsContent += `<p class="ml-4 text-gray-300">- ${individualCigars} individual cigar(s): $<span class="text-blue-200">${(individualCigars * pricePerCigar).toFixed(2)}</span></p>`;
+                    }
+                    if (boxesOf12 > 0) {
+                        pendingItemsContent += `<p class="ml-4 text-gray-300">- ${boxesOf12} box(es) of 12: $<span class="text-blue-200">${(boxesOf12 * box12Price).toFixed(2)}</span></p>`;
+                    }
+                    if (boxesOf18 > 0) {
+                        pendingItemsContent += `<p class="ml-4 text-gray-300">- ${boxesOf18} box(es) of 18: $<span class="text-blue-200">${(boxesOf18 * box18Price).toFixed(2)}</span></p>`;
+                    }
+                    pendingItemsContent += `<p class="ml-2 font-bold text-gray-300">Total for ${brand} (Original): $<span class="text-orange-300">${originalBrandRevenue.toFixed(2)}</span></p>`;
+                    pendingItemsContent += `<p class="ml-2 font-bold text-gray-300">Total for ${brand} (After ${currentDiscountPercentage * 100}% Discount): $<span class="text-blue-200">${brandRevenueAfterDiscount.toFixed(2)}</span></p>`;
+                    currentPendingOriginalRevenue += originalBrandRevenue;
+                    currentPendingDiscountedRevenue += brandRevenueAfterDiscount;
+                }
+            }
+            
+            // Add overall pending totals if there are pending items
+            if (hasPendingInput) {
+                const pendingCustomerSavings = currentPendingOriginalRevenue - currentPendingDiscountedRevenue;
+                pendingItemsContent += `<p class="font-bold text-gray-200 mt-2 mb-1">Overall Pending Totals:</p>`;
+                pendingItemsContent += `<p class="ml-2 font-bold text-gray-300">Original Subtotal: $<span class="text-orange-300">${currentPendingOriginalRevenue.toFixed(2)}</span></p>`;
+                pendingItemsContent += `<p class="ml-2 font-bold text-gray-300">Subtotal After ${currentDiscountPercentage * 100}% Discount: $<span class="text-blue-200">${currentPendingDiscountedRevenue.toFixed(2)}</span></p>`;
+                pendingItemsContent += `<p class="ml-2 font-bold text-green-300">Customer Savings: $<span class="font-medium">${pendingCustomerSavings.toFixed(2)}</span></p>`; // Display pending savings
+            }
+
+
+            summaryContent += pendingItemsContent; // Append pending items after sold sales
+
+            // Add customer name and notes to the sales summary if present (for current pending transaction)
+            if (currentCustomerName.length > 0 || notesInput.value.trim().length > 0) {
+                // Only add "Additional Info" header if there are actual notes/customer name for the pending sale,
+                // and if there's other summary content already or if there are no pending items at all.
+                if (currentCustomerName.length > 0 || notesInput.value.trim().length > 0) {
+                    // Check if a header is already present from pending items or finalized sales
+                    const requiresHeader = summaryContent !== '' || hasPendingInput;
+                    if (requiresHeader) {
+                        summaryContent += `<p class="font-bold text-gray-200 mt-2 mb-1">Additional Info (Current Transaction):</p>`;
+                    } else {
+                        // If no other content, just add a generic "Additional Info" header
+                        summaryContent += `<p class="font-bold text-gray-200 mt-2 mb-1">Additional Info:</p>`;
+                    }
+                }
+            }
+
+            if (currentCustomerName.length > 0) {
+                summaryContent += `<p class="ml-4 text-gray-300">Customer: <span class="font-semibold text-blue-300">${currentCustomerName}</span></p>`;
+            }
+            if (notesInput.value.trim().length > 0) {
+                summaryContent += `<p class="ml-4 text-gray-300 italic">${notesInput.value.trim()}</p>`;
+            }
+
+
+            // Update the grand total displays
+            grandTotalCommissionSpan.textContent = grandTotalCommission.toFixed(2);
+            grandTotalRevenueSpan.textContent = grandTotalRevenue.toFixed(2); // This is the discounted revenue
+
+            // Display summary content or placeholder
+            if (hasSummaryContent || hasPendingInput || currentCustomerName.length > 0 || notesInput.value.trim().length > 0) {
+                calculationSummaryDiv.innerHTML = summaryContent;
+            } else {
+                calculationSummaryDiv.innerHTML = '';
+                summaryPlaceholder.style.display = 'block';
+            }
+        }
+
+        /**
+         * Calculates and updates the sales analytics displayed in the sidebar.
+         */
+        function calculateAnalytics() {
+            let totalCigarsSold = 0;
+            let totalRevenueFromAllSales = 0;
+            const cigarBrandCounts = {}; // To count popularity of each cigar brand
+
+            if (soldSales.length === 0) {
+                document.getElementById('analytics-total-cigars').textContent = '0';
+                document.getElementById('analytics-avg-sale-value').textContent = '$0.00';
+                document.getElementById('analytics-most-popular').textContent = 'N/A';
+                return;
+            }
+
+            soldSales.forEach(sale => {
+                totalRevenueFromAllSales += sale.totalSaleRevenue; // Sum up the discounted revenue from each sale
+
+                sale.soldCigars.forEach(cigar => {
+                    const individualCount = cigar.individualCigars || 0;
+                    const box12Count = cigar.boxesOf12 || 0;
+                    const box18Count = cigar.boxesOf18 || 0;
+
+                    const currentCigarCount = individualCount + (box12Count * 12) + (box18Count * 18);
+                    totalCigarsSold += currentCigarCount;
+
+                    // Accumulate counts for each cigar brand
+                    cigarBrandCounts[cigar.brand] = (cigarBrandCounts[cigar.brand] || 0) + currentCigarCount;
+                });
+            });
+
+            const averageSaleValue = totalRevenueFromAllSales / soldSales.length;
+
+            let mostPopularCigar = 'N/A';
+            let maxCount = 0;
+            for (const brand in cigarBrandCounts) {
+                if (cigarBrandCounts[brand] > maxCount) {
+                    maxCount = cigarBrandCounts[brand];
+                    mostPopularCigar = brand;
+                }
+            }
+
+            // Update the display elements in the analytics panel
+            document.getElementById('analytics-total-cigars').textContent = totalCigarsSold.toLocaleString();
+            document.getElementById('analytics-avg-sale-value').textContent = `$${averageSaleValue.toFixed(2)}`;
+            document.getElementById('analytics-most-popular').textContent = mostPopularCigar;
+        }
+
+        /**
+         * Toggles the visibility of the analytics panel.
+         * Adjusts classes for responsive behavior (overlay on mobile, side-by-side on desktop).
+         */
+        function toggleAnalyticsPanel() {
+            if (analyticsPanel.classList.contains('active')) {
+                // Hide panel
+                analyticsPanel.classList.remove('active');
+                analyticsPanel.classList.add('translate-x-full'); // For mobile overlay slide out
+                analyticsInnerContent.classList.add('hidden'); // Hide inner content to prevent overflow
+
+                // Desktop: Shrink width, remove padding, hide opacity
+                // These classes are defined in the CSS media queries.
+                analyticsPanel.classList.remove('md:w-1/2', 'lg:w-1/3', 'xl:w-1/4');
+                analyticsPanel.classList.add('md:w-0');
+                
+                toggleAnalyticsBtn.textContent = 'Show Analytics';
+                toggleAnalyticsBtn.classList.remove('bg-blue-800');
+                toggleAnalyticsBtn.classList.add('bg-blue-600');
+            } else {
+                // Show panel
+                analyticsPanel.classList.add('active');
+                analyticsPanel.classList.remove('translate-x-full'); // For mobile overlay slide in
+                analyticsInnerContent.classList.remove('hidden'); // Show inner content
+
+                // Desktop: Expand width, add padding, set opacity
+                // These classes are defined in the CSS media queries.
+                analyticsPanel.classList.remove('md:w-0');
+                if (window.innerWidth >= 1280) { // xl breakpoint
+                    analyticsPanel.classList.add('xl:w-1/4');
+                } else if (window.innerWidth >= 1024) { // lg breakpoint
+                    analyticsPanel.classList.add('lg:w-1/3');
+                } else if (window.innerWidth >= 768) { // md breakpoint
+                    analyticsPanel.classList.add('md:w-1/2');
+                }
+                
+                toggleAnalyticsBtn.textContent = 'Hide Analytics';
+                toggleAnalyticsBtn.classList.add('bg-blue-800');
+                toggleAnalyticsBtn.classList.remove('bg-blue-600');
+
+                calculateAnalytics(); // Update analytics when shown
+            }
+        }
+
+
+        // Initialize the calculator when the page loads
+        window.onload = function() {
+            loadDataFromLocalStorage(); // Load data first
+            createCigarBrandElements();
+            calculateBtn.addEventListener('click', updateDisplayAndSummary);
+            calculateStockBtn.addEventListener('click', calculateAllStock);
+            finalizeBtn.addEventListener('click', handleFinalize);
+            clearBtn.addEventListener('click', handleClearAll); 
+            deleteHistoryBtn.addEventListener('click', handleDeleteHistory); 
+            discountSlider.addEventListener('input', updateDisplayAndSummary);
+            customerNameInput.addEventListener('input', updateDisplayAndSummary);
+            notesInput.addEventListener('input', updateDisplayAndSummary);
+            updateDisplayAndSummary(); // Initial display after loading data
+
+            // Add event listeners for the analytics toggle
+            toggleAnalyticsBtn.addEventListener('click', toggleAnalyticsPanel);
+            closeAnalyticsBtn.addEventListener('click', toggleAnalyticsPanel);
+        };
+    </script>
+</body>
+</html>
